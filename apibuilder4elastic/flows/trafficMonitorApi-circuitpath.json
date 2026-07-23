@@ -33,45 +33,44 @@
 	},
 	"start": "authorization.1",
 	"nodes": {
-		"elasticsearch.1": {
-			"type": "nodehandler://@axway-api-builder-ext/api-builder-plugin-fn-elasticsearch/elasticsearch",
-			"name": "Search Circuitpath",
-			"method": "search",
+		"loki.1": {
+			"type": "nodehandler://api-builder-plugin-loki/loki",
+			"name": "Query Loki",
+			"method": "queryRange",
 			"parameters": [
 				{
-					"name": "index",
+					"name": "logql",
 					"type": "jsonpath",
-					"value": "$.index",
-					"metaName": "Index",
-					"metaDescription": "Comma-separated list or wildcard expression of index names used to limit the request."
+					"value": "$.loki.query.logql",
+					"metaName": "LogQL",
+					"metaDescription": "The LogQL query expression."
 				},
 				{
-					"name": "query",
+					"name": "start",
 					"type": "jsonpath",
-					"value": "$.elasticsearch.query",
-					"metaName": "Query",
-					"metaDescription": "Defines the search definition using the Query DSL. Learn more: https://www.elastic.co/guide/en/elasticsearch/reference/7.x/query-dsl.html"
+					"value": "$.loki.query.start",
+					"metaName": "Start",
+					"metaDescription": "The start time for the query range."
+				},
+				{
+					"name": "limit",
+					"type": "jsonpath",
+					"value": "$.loki.query.limit",
+					"metaName": "Limit",
+					"metaDescription": "Maximum number of log entries to return."
 				}
 			],
 			"outputs": {
 				"next": {
 					"routes": ["javascript.1"],
-					"context": "$.elasticsearch.result"
-				},
-				"noResult": {
-					"routes": ["javascript.1"],
-					"context": "$.elasticsearch.result"
-				},
-				"missingIndex": {
-					"routes": ["http.1"],
-					"context": "$.error"
+					"context": "$.loki.result"
 				},
 				"error": {
 					"routes": ["http.1"],
 					"context": "$.error"
 				}
 			},
-			"metaMethod": "Search"
+			"metaMethod": "Query Range"
 		},
 		"http.2": {
 			"type": "nodehandler://axway-flow/http",
@@ -110,14 +109,14 @@
 				{
 					"name": "data",
 					"type": "jsonpath",
-					"value": "$.elasticsearch.result.body.hits",
+					"value": "$.loki.result",
 					"metaName": "Data",
 					"metaDescription": "The value to apply as the `data` argument of the JavaScript code. For objects and arrays, `data` is passed by reference."
 				},
 				{
 					"name": "code",
 					"type": "string",
-					"value": "\"let result = [];\\n  //console.log(data);\\n  \\n  if(typeof data.hits[0] != \\\"undefined\\\"){\\n    var source = data.hits[0]._source;\\n    if(source.circuitPath) {\\n      result = source.circuitPath;\\n    } else {\\n      logger.warn(`Unexpectedly no CircuitPath information found for API request: '${source.correlationId}'`);\\n    }\\n  }\\n  return result;\""
+					"value": "\"let result = [];\\n  if(data && data.length > 0) {\\n    var source = data[0];\\n    if(source.circuitPath) {\\n      result = source.circuitPath;\\n    } else if(source.transactionElements) {\\n      // Extract circuitPath from Loki log line if embedded\\n      try {\\n        var parsed = JSON.parse(source.message || source.log || '{}');\\n        if(parsed.circuitPath) {\\n          result = parsed.circuitPath;\\n        }\\n      } catch(e) {\\n        logger.warn('Could not parse circuitPath from Loki result');\\n      }\\n    }\\n  }\\n  return result;\""
 				}
 			],
 			"outputs": {
@@ -125,44 +124,6 @@
 					"context": "$.result",
 					"routes": [
 						"http.2"
-					],
-					"metaName": "Next"
-				},
-				"error": {
-					"context": "$.error",
-					"routes": [
-						"http.1"
-					],
-					"metaName": "Error"
-				}
-			},
-			"metaMethod": "Execute"
-		},
-		"javascript.2": {
-			"type": "nodehandler://@axway/api-builder-plugin-fn-javascript/javascript",
-			"name": "Define circuitpath Index",
-			"method": "Execute",
-			"parameters": [
-				{
-					"name": "data",
-					"type": "jsonpath",
-					"value": "$",
-					"metaName": "Data",
-					"metaDescription": "The value to apply as the `data` argument of the JavaScript code. For objects and arrays, `data` is passed by reference."
-				},
-				{
-					"name": "code",
-					"type": "string",
-					"value": "\"// Perhaps there is a region given\\n  let region = data.params.region;\\n  let index = 'apigw-traffic-details';\\n  // Atach the region if given\\n  if(region) {\\n    index = `${index}-${region.toLowerCase()}`;\\n  }\\n  index = `${index}-*`;\\n  \\n  if(data.config.testElasticIndex) {\\n    index = data.config.testElasticIndex;\\n  }\\n  return index;\"",
-					"metaName": "Code",
-					"metaDescription": "A JavaScript function body. Supports `await` and returning promises. `data` is the value of the Data parameter. `logger` is the API Builder logger. See the docs for more info: https://docs.axway.com/bundle/API_Builder_4x_allOS_en/page/javascript_flow-node.html"
-				}
-			],
-			"outputs": {
-				"next": {
-					"context": "$.index",
-					"routes": [
-						"traffic-monitor-api-utils.1"
 					],
 					"metaName": "Next"
 				},
@@ -319,7 +280,7 @@
 					"routes": [
 						"authorization.2"
 					],
-					"context": "$.elasticsearch.query",
+					"context": "$.loki.query",
 					"metaName": "Next"
 				},
 				"error": {
@@ -340,7 +301,7 @@
 			"outputs": {
 				"skip": {
 					"routes": [
-						"elasticsearch.1"
+						"loki.1"
 					],
 					"context": "$.authzConfig",
 					"metaName": "Skip"
@@ -384,9 +345,9 @@
 				{
 					"name": "elasticQuery",
 					"type": "jsonpath",
-					"value": "$.elasticsearch.query",
-					"metaName": "Elasticsearch query",
-					"metaDescription": "The Elasticsearch query that should be enhanced with a filter."
+					"value": "$.loki.query",
+					"metaName": "Loki query",
+					"metaDescription": "The Loki query that should be enhanced with a filter."
 				},
 				{
 					"name": "indexProperty",
@@ -399,9 +360,9 @@
 			"outputs": {
 				"next": {
 					"routes": [
-						"elasticsearch.1"
+						"loki.1"
 					],
-					"context": "$.elasticsearch.query",
+					"context": "$.loki.query",
 					"metaName": "Next"
 				},
 				"error": {
@@ -429,9 +390,9 @@
 				{
 					"name": "elasticQuery",
 					"type": "jsonpath",
-					"value": "$.elasticsearch.query",
-					"metaName": "Elasticsearch query",
-					"metaDescription": "The Elasticsearch query that should be enhanced with a filter."
+					"value": "$.loki.query",
+					"metaName": "Loki query",
+					"metaDescription": "The Loki query that should be enhanced with a filter."
 				},
 				{
 					"name": "restrictionField",
@@ -444,9 +405,9 @@
 			"outputs": {
 				"next": {
 					"routes": [
-						"elasticsearch.1"
+						"loki.1"
 					],
-					"context": "$.elasticsearch.query",
+					"context": "$.loki.query",
 					"metaName": "Next"
 				},
 				"noAccess": {
@@ -533,7 +494,7 @@
 			"outputs": {
 				"next": {
 					"routes": [
-						"javascript.2"
+						"traffic-monitor-api-utils.1"
 					],
 					"context": "$.gatewayTopology",
 					"metaName": "Next"

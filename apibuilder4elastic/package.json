@@ -1,6 +1,6 @@
 {
 	"name": "apibuilder4elastic",
-	"description": "This API-Builder project provides an ELK-Based Traffic-Monitor API.",
+	"description": "This API-Builder project provides a LGTM-Based Traffic-Monitor API.",
 	"main": "app.js",
 	"version": "v4.5.0",
 	"author": "Chris Wiechmann",
@@ -12,7 +12,9 @@
 		"axway",
 		"api-gateway",
 		"monitoring",
-		"elasticsearch"
+		"loki",
+		"grafana",
+		"lgtm"
 	],
 	"engines": {
 		"node": ">=8.9"
@@ -26,7 +28,6 @@
 	},
 	"homepage": "https://github.com/cwiechmann/apigateway-openlogging-elk",
 	"dependencies": {
-		"@axway-api-builder-ext/api-builder-plugin-fn-elasticsearch": "^2.2.1",
 		"@axway-api-builder-ext/api-builder-plugin-fn-file": "^0.0.8",
 		"@axway-api-builder-ext/api-builder-plugin-fn-power": "^1.0.0",
 		"@axway-api-builder-ext/api-builder-plugin-utils": "^1.0.1",
@@ -44,8 +45,10 @@
 		"api-builder-plugin-authorization": "file:custom_flow_nodes/api-builder-plugin-authorization",
 		"api-builder-plugin-axway-api-management": "file:custom_flow_nodes/api-builder-plugin-axway-api-management",
 		"api-builder-plugin-elk-solution-utils": "file:custom_flow_nodes/api-builder-plugin-elk-solution-utils",
-		"api-builder-plugin-traffic-monitor-api-utils": "file:custom_flow_nodes/api-builder-plugin-traffic-monitor-api-utils",
-		"elastic-apm-node": "^3.25.0"
+		"api-builder-plugin-loki": "file:custom_flow_nodes/api-builder-plugin-loki",
+		"@opentelemetry/sdk-node": "^0.57.0",
+		"@opentelemetry/exporter-trace-otlp-grpc": "^0.57.0",
+		"api-builder-plugin-traffic-monitor-api-utils": "file:custom_flow_nodes/api-builder-plugin-traffic-monitor-api-utils"
 	},
 	"devDependencies": {
 		"@axway/api-builder-admin": "^1.44.12",

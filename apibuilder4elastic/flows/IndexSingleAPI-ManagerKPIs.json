@@ -1,8 +1,8 @@
 {
 	"schemaVersion": "4",
 	"info": {
-		"name": "KPIs - Index Single API-Manager (Sub-Flow)",
-		"description": "This flow is started per API manager, reads the corresponding KPIs, prepares them and indexes them in Elasticsearch."
+		"name": "KPIs - Index Single API-Manager (Sub-Flow) [DISABLED - ELK REMOVED]",
+		"description": "DISABLED: This flow previously indexed KPIs to Elasticsearch. ELK stack has been replaced by LGTM. KPI storage needs a separate solution."
 	},
 	"parameter": {
 		"properties": {
@@ -23,7 +23,33 @@
 		},
 		"additionalProperties": false
 	},
-	"start": "javascript.1",
+	"start": "logger.disabled",
+	"nodes": {
+		"logger.disabled": {
+			"type": "nodehandler://@axway/api-builder-plugin-fn-logger/logger",
+			"name": "KPIs Disabled",
+			"method": "log",
+			"parameters": [
+				{
+					"name": "level",
+					"type": "string",
+					"value": "\"warn\""
+				},
+				{
+					"name": "message",
+					"type": "string",
+					"value": "\"Single API-Manager KPIs indexing is disabled. ELK stack removed. KPI storage needs LGTM-compatible solution.\""
+				}
+			],
+			"outputs": {
+				"next": {
+					"context": null,
+					"routes": []
+				}
+			}
+		}
+	}
+}
 	"nodes": {
 		"invoke-flow-response.1": {
 			"type": "nodehandler://@axway/api-builder-plugin-invoke-flow/invoke-flow-response",

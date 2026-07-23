@@ -1,31 +1,27 @@
 apiVersion: v2
-name: apim4elastic
-description: A Helm chart for the Axway APIM Elasticsearch integration.
+name: apim4lgtm
+description: A Helm chart for the Axway APIM LGTM stack integration (Loki, Grafana, Tempo, Mimir).
 
 type: application
 
-version: 4.5.0
+version: 5.0.0
 
-appVersion: "4.5.0"
+appVersion: "5.0.0"
 
 dependencies:
-  - name: logstash
-    version: "7.x.x"
-    repository: https://helm.elastic.co
-    condition: logstash.enabled
-  - name: filebeat
-    version: "7.x.x"
-    repository: https://helm.elastic.co
-    condition: filebeat.enabled
-  - name: elasticsearch
-    version: "7.x.x"
-    repository: https://helm.elastic.co
-    condition: elasticsearch.enabled
-  - name: kibana
-    version: "7.x.x"
-    repository: https://helm.elastic.co
-    condition: kibana.enabled
-  - name: apm-server
-    version: "7.x.x"
-    repository: https://helm.elastic.co
-    condition: apm-server.enabled
+  - name: loki
+    version: "6.x.x"
+    repository: https://grafana.github.io/helm-charts
+    condition: loki.enabled
+  - name: grafana
+    version: "8.x.x"
+    repository: https://grafana.github.io/helm-charts
+    condition: grafana.enabled
+  - name: mimir-distributed
+    version: "5.x.x"
+    repository: https://grafana.github.io/helm-charts
+    condition: mimir.enabled
+  - name: tempo
+    version: "1.x.x"
+    repository: https://grafana.github.io/helm-charts
+    condition: tempo.enabled

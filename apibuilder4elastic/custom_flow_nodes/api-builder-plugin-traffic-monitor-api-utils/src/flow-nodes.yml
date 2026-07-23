@@ -2,15 +2,13 @@ flow-nodes:
   traffic-monitor-api-utils:
     name: Traffic-Monitor Utils
     icon: icon.svg
-    description: Utility flow node that supports the implementation of the Traffic-Monitor API. For instance creating the required search queries for Elasticsearch.
+    description: Utility flow node that supports the implementation of the Traffic-Monitor API. Builds LogQL queries for Loki.
     category: general
     methods:
       handleFilterFields:
         name: Handle filter fields
         description: |
-          Parses the given filter fields in the request (e.g. http.uri) and creates the required Elasticsearch query. 
-          Based on the given Service-ID it is determined if additional Services should be included, which is required in EMT-Mode where also 
-          inactive Service-IDs should be part of the result-set.
+          Parses the given filter fields in the request and creates a LogQL query for Loki.
         parameters:
           params:
             name: Params
@@ -20,26 +18,26 @@ flow-nodes:
               type: object
           serviceID:
             name: ServiceId
-            description: The serviceId which is part of the request and given as a path parameter (r/service/instance-2/ops/)
+            description: The serviceId which is part of the request.
             required: true
             schema:
               type: string
           gatewayTopology:
             name: API-Gateway Topology
-            description: "The API-Gateway topology as read by flow-node: axway-api-management->lookupTopology"
+            description: The API-Gateway topology.
             required: true
             schema:
               type: object
           region:
             name: API-Gateway region
-            description: "If given this region is used to limit the query based on the field: processInfo.gatewayRegion"
+            description: Optional region filter.
             required: false
             schema:
               type: object
         returns:
           name: Next
-          description: Returns the created search query for elastic search
-          context: $.query
+          description: Returns the LogQL query object { logql, limit, start }
+          context: $.loki.query
           schema:
             type: object
         throws:
@@ -52,57 +50,137 @@ flow-nodes:
               message:
                 type: string
 
+      formatSearchResults:
+        name: Format search results
+        description: Formats Loki query results into the traffic monitor search response format.
+        parameters:
+          lokiResults:
+            name: Loki Results
+            description: Parsed Loki results array.
+            required: true
+            schema:
+              type: array
+          protocol:
+            name: Protocol
+            description: The protocol type (http, fileTransfer, jms).
+            required: true
+            schema:
+              type: string
+        returns:
+          name: Next
+          description: Formatted search response { processId, data: [...] }
+          context: $.response
+          schema:
+            type: object
+        throws:
+          name: Error
+          description: An unexpected error was encountered.
+          context: $.error
+          schema:
+            type: object
+
+      formatGetInfoResults:
+        name: Format getinfo results
+        description: Formats Loki results for getinfo endpoint (ES-compatible format).
+        parameters:
+          lokiResults:
+            name: Loki Results
+            description: Parsed Loki results array.
+            required: true
+            schema:
+              type: array
+          params:
+            name: Params
+            description: Request parameters.
+            required: false
+            schema:
+              type: object
+        returns:
+          name: Next
+          description: ES-compatible response for getTransactionElementLegInfo.
+          context: $.elasticsearch.result
+          schema:
+            type: object
+        throws:
+          name: Error
+          description: An unexpected error was encountered.
+          context: $.error
+          schema:
+            type: object
+
+      formatTraceResults:
+        name: Format trace results
+        description: Formats Loki trace results into the traffic monitor trace format.
+        parameters:
+          lokiResults:
+            name: Loki Results
+            description: Parsed Loki results array.
+            required: true
+            schema:
+              type: array
+        returns:
+          name: Next
+          description: Array of formatted trace entries.
+          context: $.response
+          schema:
+            type: array
+        throws:
+          name: Error
+          description: An unexpected error was encountered.
+          context: $.error
+          schema:
+            type: object
+
       getTransactionElementLegInfo:
         name: Get Leg info
-        description: This flow node extracts the request and response information from the transaction elements (legs) so that they can be displayed in the traffic monitor.
+        description: Extracts request/response information from transaction elements.
         parameters:
           transactionElements:
             name: TransactionElements
-            description: "The transaction element object returned by Elasticsearch traffic details index containing the individual Legs. The legs can contain HTTP or other protocols like JMS."
+            description: Transaction element object containing individual legs.
             required: true
             schema:
               type: object
           correlationId:
             name: CorrelationId
-            description: "The correlation ID of the request. It needs to be added to the transaction information"
+            description: The correlation ID of the request.
             required: true
             schema:
               type: string
           timestamp:
             name: Request timestamp
-            description: "The timestamp of the request. It needs to be added to the transaction information"
+            description: The timestamp of the request.
             required: true
             schema:
               type: string
           legIdParam:
             name: Leg-ID
-            description: "The number of the leg to be returned or * for all legs."
+            description: The number of the leg to be returned or * for all legs.
             required: true
             schema:
               type: string
           detailsParam:
             name: Include details
-            description: "Should details returned or not (1 or 0)"
+            description: Should details returned or not (1 or 0)
             required: true
             schema:
               type: integer
           sheadersParam:
             name: Include Sent-Headers
-            description: "Should Sent-Headers returned or not (1 or 0)"
+            description: Should Sent-Headers returned or not (1 or 0)
             required: true
             schema:
               type: integer
           rheadersParam:
             name: Include Received-Headers
-            description: "Should Received-Headers returned or not (1 or 0)"
+            description: Should Received-Headers returned or not (1 or 0)
             required: true
             schema:
               type: integer
-              
         outputs:
           next:
             name: Next
-            description: The Leg-Information formatted as required by the Traffic-Monitor
+            description: The Leg-Information formatted for the Traffic-Monitor
             context: $.result
             schema:
               oneOf:
@@ -117,36 +195,36 @@ flow-nodes:
 
       createCircuitPathQuery:
         name: Create circuit path query
-        description: Creates the Elasticsearch query for circuit path requests.
+        description: Creates a LogQL query for circuit path / getinfo / payload requests by correlationId.
         parameters:
           params:
             name: Params
-            description: The object must contain the given request parameters.
+            description: Request parameters (must contain correlationID).
             required: true
             schema:
               type: object
           user:
             name: User
-            description: The user object using the API-Gateway Traffic-Monitor
+            description: The user object.
             required: true
             schema:
               type: object
           authzConfig:
             name: Authorization configuration
-            description: The authorization configuration object returned from Get AuthZ Config
+            description: The authorization configuration object.
             required: true
             schema:
               type: object
           gatewayTopology:
             name: API-Gateway Topology
-            description: "The API-Gateway topology as read by flow-node: axway-api-management->lookupTopology"
+            description: The API-Gateway topology.
             required: true
             schema:
               type: object
         returns:
           name: Next
-          description: Returns the created search query for the circuit path
-          context: $.elasticsearch.query
+          description: Returns the LogQL query object { logql, limit }
+          context: $.loki.query
           schema:
             type: object
         throws:

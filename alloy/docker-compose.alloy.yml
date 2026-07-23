@@ -1,0 +1,36 @@
+version: '3.7'
+services:
+  alloy:
+    image: grafana/alloy:latest
+    container_name: alloy
+    restart: unless-stopped
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      # Mount API Gateway log folders (adjust paths in .env)
+      - ${APIGATEWAY_OPENTRAFFIC_FOLDER}:/logs/opentraffic:ro
+      - ${APIGATEWAY_TRACES_FOLDER}:/trace:ro
+      - ${APIGATEWAY_EVENTS_FOLDER}:/events:ro
+      - ${APIGATEWAY_AUDITLOGS_FOLDER}:/audit:ro
+      # Alloy state (positions file to remember where it left off)
+      - alloydata:/var/lib/alloy
+      # GeoIP databases (optional - mount if available)
+      # Download from: https://dev.maxmind.com/geoip/geolite2-free-geolocation-data
+      # - ./geoip/GeoLite2-City.mmdb:/var/lib/alloy/GeoLite2-City.mmdb:ro
+      # - ./geoip/GeoLite2-ASN.mmdb:/var/lib/alloy/GeoLite2-ASN.mmdb:ro
+    command:
+      - "run"
+      - "--storage.path=/var/lib/alloy"
+      - "/etc/alloy/config.alloy"
+    ports:
+      - "12345:12345"   # Alloy UI (http://localhost:12345)
+    networks:
+      - lgtm
+    environment:
+      - LOKI_URL=${LOKI_URL:-http://loki:3100/loki/api/v1/push}
+
+volumes:
+  alloydata:
+
+networks:
+  lgtm:
+    external: true

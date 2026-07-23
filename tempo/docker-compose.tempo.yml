@@ -1,0 +1,28 @@
+version: '3.7'
+services:
+  tempo:
+    image: grafana/tempo:2.7.0
+    container_name: tempo
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo-config.yaml"]
+    ports:
+      - "3200:3200"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./config/tempo-config.yaml:/etc/tempo/tempo-config.yaml:ro
+      - tempodata:/data
+    networks:
+      - lgtm
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--output-document=-", "http://localhost:3200/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  tempodata:
+
+networks:
+  lgtm:
+    external: true

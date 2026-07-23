@@ -1,0 +1,11 @@
+{{- if .Values.alloy.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alloy-config
+  labels:
+    {{- include "apim4elastic.labels" . | nindent 4 }}
+data:
+  config.alloy: |
+{{ .Values.alloy.config | indent 4 }}
+{{- end }}

@@ -1,0 +1,14 @@
+{{- if .Values.grafana.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  labels:
+    {{- include "apim4elastic.labels" . | nindent 4 }}
+data:
+  # Add dashboard JSON files here as needed
+  placeholder.json: |
+    {
+      "dashboard": null
+    }
+{{- end }}

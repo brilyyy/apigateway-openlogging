@@ -1,0 +1,26 @@
+version: '3.7'
+services:
+  mimir:
+    image: grafana/mimir:2.16.0
+    container_name: mimir
+    restart: unless-stopped
+    command: ["-config.file=/etc/mimir/mimir-config.yaml"]
+    ports:
+      - "9009:9009"
+    volumes:
+      - ./config/mimir-config.yaml:/etc/mimir/mimir-config.yaml:ro
+      - mimirdata:/data
+    networks:
+      - lgtm
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--output-document=-", "http://localhost:9009/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mimirdata:
+
+networks:
+  lgtm:
+    external: true

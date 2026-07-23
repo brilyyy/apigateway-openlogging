@@ -1,0 +1,30 @@
+version: '3.7'
+services:
+  prometheus:
+    image: prom/prometheus:v3.2.0
+    container_name: prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus-config.yaml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--web.enable-remote-write-receiver"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus-config.yaml:/etc/prometheus/prometheus-config.yaml:ro
+      - promdata:/prometheus
+    networks:
+      - lgtm
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--output-document=-", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  promdata:
+
+networks:
+  lgtm:
+    external: true

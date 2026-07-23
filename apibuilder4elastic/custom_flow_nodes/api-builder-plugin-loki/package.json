@@ -1,0 +1,14 @@
+{
+  "name": "api-builder-plugin-loki",
+  "version": "1.0.0",
+  "description": "API-Builder plugin for querying Grafana Loki",
+  "main": "src/index.js",
+  "dependencies": {
+    "axios": "^1.7.0"
+  },
+  "keywords": [
+    "api-builder-plugin",
+    "loki",
+    "grafana"
+  ]
+}

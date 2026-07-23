@@ -69,67 +69,9 @@ flow-nodes:
               message:
                 type: string
 
-      createIndices:
-        name: Create indices
-        description: Creates a multiple indices based on the given indices array.
-        parameters:
-          indices:
-            name: Indices
-            description: Array of indexConfiguration objects
-            required: true
-            schema:
-              type: object
-          region:
-            name: Region
-            description: Region the index should be created for
-            required: false
-            schema:
-              type: string
-        returns:
-          name: Next
-          description: Returns the loaded index configuration object.
-          context: $.indexConfig
-          schema:
-            type: object
-        throws:
-          name: Error
-          description: An unexpected error was encountered.
-          context: $.error
-          schema:
-            type: object
-            properties:
-              message:
-                type: string
-
-      updateRolloverAlias:
-        name: Update Rollover Alias
-        description: "Purpose of this method is to the update the static rollover-over according to the region of the index. See here for more information: https://discuss.elastic.co/t/manage-multiple-indicies-with-one-ilm-policy/258733"
-        parameters:
-          indices:
-            name: Indices
-            description: Array of indexConfiguration objects
-            required: true
-            schema:
-              type: object
-        returns:
-          name: Next
-          description: Returns the loaded index configuration object.
-          context: $.indexConfig
-          schema:
-            type: object
-        throws:
-          name: Error
-          description: An unexpected error was encountered.
-          context: $.error
-          schema:
-            type: object
-            properties:
-              message:
-                type: string
-
       getPayloadFilename:
         name: Get payload filename
-        description: Returns the filename of the payload based on the given Traffic-Details returned from Elasticsearch, the correlationId, Leg-Number and direction.
+        description: Returns the filename of the payload based on the given Traffic-Details, the correlationId, Leg-Number and direction.
         parameters:
           correlationId:
             name: CorrelationId
@@ -139,7 +81,7 @@ flow-nodes:
               type: string
           trafficDetails:
             name: Traffic-Details
-            description: "Traffic details returned from Elasticsearch for the selected correlationID"
+            description: "Traffic details for the selected correlationID"
             required: true
             schema:
               type: object
@@ -208,45 +150,3 @@ flow-nodes:
             properties:
               message:
                 type: string
-
-      setupILMRententionPeriod:
-        name: Setup ILM Rentention-Period
-        description: "Configures the given ILM-Policy according to the provided number of days."
-        parameters:
-          indexConfig:
-            name: Index config
-            description: "Index configuration as defined in elasticsearch_config/index_config.json. It also contains the index name."
-            required: true
-            schema:
-              type: object
-          rententionPeriodConfig:
-            name: Rentention period config
-            description: "Contains the path of the retention period config file. If not given, the standard ILM is used."
-            required: true
-            schema:
-              type: string
-          ilmConfig:
-            name: ILM-Config
-            description: "The ILM Config object that is supposed to be send to Elasticsearch to create or update the ILM-Policy. It is read from the $.indexConfig.ilm.config file and converted into an object."
-            required: true
-            schema:
-              type: object
-        outputs:
-          next:
-            name: Next
-            description: Returns the updated ILM-Configuration object.
-            context: $.ilmPolicyBody
-            schema:
-              type: object
-          notChanged:
-            name: Not changed
-            description: The given ILM-Policy has not changed, because either no rention period parameter is given or it defaults to 15 days.
-            context: $.ilmPolicyBody
-            schema:
-              type: object
-          error:
-            name: Error
-            description: An unexpected error happened
-            context: $.error
-            schema:
-              type: object

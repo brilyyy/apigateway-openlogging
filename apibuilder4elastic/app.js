@@ -1,13 +1,14 @@
 const APIBuilder = require('@axway/api-builder-runtime');
 
-if(process.env.APM_ENABLED) {
-	console.log(`Application performance monitoring enabled. Using APM-Server: ${process.env.APM_SERVER || 'https://apm-server:8200'}`);
-	require('elastic-apm-node').start({
+if(process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
+	console.log(`OpenTelemetry tracing enabled. Using OTLP endpoint: ${process.env.OTEL_EXPORTER_OTLP_ENDPOINT}`);
+	const { NodeSDK } = require('@opentelemetry/sdk-node');
+	const { OTLPTraceExporter } = require('@opentelemetry/exporter-trace-otlp-grpc');
+	const sdk = new NodeSDK({
 		serviceName: 'APIBuilder4Elastic',
-		serverUrl: process.env.APM_SERVER || 'https://apm-server:8200', 
-		verifyServerCert: ("false" == process.env.APM_VALIDATE_SERVER_CERT) ? false : true, 
-		serverCaCertFile: process.env.APM_SERVER_CA || 'config/certificates/ca.crt'
+		traceExporter: new OTLPTraceExporter()
 	});
+	sdk.start();
 }
 
 const server = new APIBuilder();

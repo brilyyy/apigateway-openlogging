@@ -1,4 +1,3 @@
-const { ElasticsearchClient } = require('@axway-api-builder-ext/api-builder-plugin-fn-elasticsearch/src/actions/ElasticsearchClient.js');
 const os = require("os");
 /**
  * Action method.
@@ -79,109 +78,6 @@ async function getIndicesForLogtype(params, options) {
 	return indicesForLogType;
 }
 
-async function createIndices(params, options) {
-	const { indices, region } = params;
-	const { logger } = options;
-	if (!indices) {
-		throw new Error('Missing required parameter: indices');
-	}
-	var client = new ElasticsearchClient().client;
-	if(!client) {
-		throw new Error('Elasticsearch client not present. Is Elasticsearch connection working?');
-	}
-	var regionSuffix = "";
-	if(region != undefined && region!="N/A") {
-		regionSuffix = `-${region.toLowerCase()}`
-	}
-	var intialCounter = "000001";
-	var createdIndices = {};
-	for (const [indexName, indexConfig] of Object.entries(indices)) {
-		var aliasName = `${indexConfig.alias}${regionSuffix}`;
-		var myIndexName = `${indexName}${regionSuffix}-${intialCounter}`;
-		var indexExists = await client.indices.existsAlias({name: aliasName});
-		if(indexExists.body) {
-			logger.info(`Index with alias: ${aliasName} for region: ${region} already exists.`);
-			continue;
-		}
-		logger.info(`Creating write index: ${myIndexName} for region: ${region} with alias: ${aliasName}`);
-		var requestParams = { index: myIndexName, body: { aliases: { } } };
-		requestParams.body.aliases[aliasName] = { "is_write_index": true };
-		try {
-			var result = await client.indices.create( requestParams, { ignore: [404], maxRetries: 3 });
-		} catch(ex) {
-			throw new Error(`Error creating index: ${myIndexName}. ${JSON.stringify(ex)}`);
-		}
-		if(result.statusCode != 200) {
-			logger.error(`Error creating index: ${myIndexName}. ${JSON.stringify(result)}`);
-		} else {
-			createdIndices[myIndexName] = { alias: aliasName };
-			logger.info(`Successfully created index: ${myIndexName} for region: ${region} with alias: ${aliasName}`);
-		}
-	}
-	return createdIndices;
-}
-
-async function updateRolloverAlias(params, options) {
-	const { indices } = params;
-	const { logger } = options;
-	if (!indices) {
-		throw new Error('Missing required parameter: indices');
-	}
-	var client = new ElasticsearchClient().client;
-	if(!client) {
-		throw new Error('Elasticsearch client not present. Is Elasticsearch connection working?');
-	}
-	// For each configured index do
-	for (const [indexName, indexConfig] of Object.entries(indices)) {
-		/*
-		 * Based on the main indexName get actual write index
-		 * The given index name is for instance: apigw-trace-messages, apigw-traffic-details, ... 
-		 * Examples: 
-		 * Index: apigw-traffic-trace-000001 or apigw-traffic-trace-us-000001
-		 * alias                   index                          filter routing.index routing.search is_write_index
-		 * apigw-trace-messages-us apigw-trace-messages-us-000002 -      -             -              true
-		 * apigw-trace-messages-us apigw-trace-messages-us-000001 -      -             -              false
-		 */
-		var indicesForName = await client.indices.get({index: `${indexName}-*`}, { maxRetries: 3 });
-		logger.debug(`Check rollover alias for configured index: ${indexName} ... got ${Object.entries(indicesForName.body).length} indicies from Elasticsearch to check.`);
-		// For each index returned on the name ...
-		for (const [key, val] of Object.entries(indicesForName.body)) {
-			logger.debug(`Check rollover alias for index: ${key} returned from Elasticsearch`);
-			var writeIndexAliasName = undefined;
-			// Check if current index is the write index
-			for (const [aliasName, aliasSettings] of Object.entries(val.aliases)) {
-				if(aliasSettings.is_write_index) {
-					// If it is the write index, take over the write alias name to be used as the rollover alias
-					logger.debug(`Index: ${key} is write index having writeIndexAliasName: ${aliasName}`);
-					writeIndexAliasName = aliasName;
-					break;
-				}
-			}
-			if(writeIndexAliasName == undefined) {
-				logger.debug(`Index ${key} is not the write index. Skipping ...`);
-				continue;
-			}
-			// Check, if the rollover alias is still the default alias 
-			if(writeIndexAliasName != val.settings.index.lifecycle.rollover_alias) {
-				logger.info(`Change existing ILM rollover alias: ${val.settings.index.lifecycle.rollover_alias}  to: ${writeIndexAliasName} for index: ${key}`);
-				// Update the Index ILM-Rollover-Alias to the WriteIndexAlias
-				var updatedRolloverAliasResponse = await client.indices.putSettings({
-					index: key, 
-					body: { index: { "lifecycle.rollover_alias": writeIndexAliasName } } 
-				}, { maxRetries: 3 });
-				if(updatedRolloverAliasResponse.statusCode != 200) {
-					logger.errr(`Error updateding rollover alias for index: ${key}. ${JSON.stringify(updatedRolloverAliasResponse)}`);
-				} else {
-					logger.debug(`Rollover alias for for index: ${key} successfully changed.`);
-				}
-			} else {
-				logger.debug(`Existing ILM rollover alias: ${val.settings.index.lifecycle.rollover_alias} for index: ${key} is already correct. Nothing to do.`);
-			}
-		}
-	}
-	return updatedRolloverAliasResponse;
-}
-
 async function getPayloadFilename(params, options) {
 	const { trafficDetails, correlationId, legNo, direction, region } = params;
 	const { logger } = options;
@@ -247,77 +143,6 @@ async function getPayloadFilename(params, options) {
 	return extractedFileName;
 }
 
-async function setupILMRententionPeriod(params, options) {
-	const { indexConfig, ilmConfig, rententionPeriodConfig } = params;
-	const { logger } = options;
-	if (!indexConfig) {
-		throw new Error('Missing required parameter: indexConfig');
-	}
-	if (!ilmConfig) {
-		throw new Error('Missing required parameter: ilmConfig');
-	}
-	if (!rententionPeriodConfig) {
-		logger.debug(`No retentionPeriodConfig is given. Using standard retention periods.`);
-		return options.setOutput('notChanged', ilmConfig);
-	}
-	if (!indexConfig.name) {
-		throw new Error('The name of the index is missing in the IndexConfig');
-	}
-	// Trying to read the retentionPeriodConfig file
-	if (!rententionPeriodConfig.retentionPeriods) {
-		throw new Error('rententionPeriodConfig must contain retentionPeriods object.');
-	}
-	const indexName = indexConfig.name;
-	// Check if a retentionPeriod is defined for the given index
-	if(!rententionPeriodConfig.retentionPeriods[indexName]) {
-		logger.debug(`No retention period configured for index: ${indexName}. Using default ILM-Configuration.`);
-		return options.setOutput('notChanged', ilmConfig);
-	} else {
-		var periodConfig = rententionPeriodConfig.retentionPeriods[indexName];
-		// Defines when an index should be rolled over which means it enters the WARM, COLD, DELETE lifecycle
-		if(periodConfig.rollover) {
-			logger.info(`Setup ILM rollover configuration for index: ${indexName} with config: ${JSON.stringify(periodConfig.rollover)}`);
-			var maxAge = parseInt(periodConfig.rollover.max_age);
-			if(periodConfig.rollover.max_age) {
-				ilmConfig.policy.phases.hot.actions.rollover.max_age = `${maxAge}d`;
-			}
-			if(periodConfig.rollover.max_size) {
-				const maxSize = parseInt(periodConfig.rollover.max_size);
-				if(isNaN(maxSize)) {
-					throw new Error(`The given max_size: ${periodConfig.rollover.max_size} for index: ${indexName} is not a valid number.`);
-				}
-				if(maxSize<5) {
-					throw new Error(`The given max_size: ${maxSize} for index: ${indexName} is too small. Please configure at least 5GB.`);
-				}
-				ilmConfig.policy.phases.hot.actions.rollover.max_size = `${maxSize}gb`;
-			}
-			if(periodConfig.rollover.max_primary_shard_size) {
-				const maxPrimaryShardSize = parseInt(periodConfig.rollover.max_primary_shard_size);
-				if(isNaN(maxPrimaryShardSize)) {
-					throw new Error(`The given max_primary_shard_size: ${periodConfig.rollover.max_primary_shard_size} for index: ${indexName} is not a valid number.`);
-				}
-				if(maxPrimaryShardSize<1) {
-					throw new Error(`The given max_primary_shard_size: ${maxPrimaryShardSize} for index: ${indexName} is too small. Please configure at least 1GB.`);
-				}
-				ilmConfig.policy.phases.hot.actions.rollover.max_primary_shard_size = `${maxPrimaryShardSize}gb`;
-			}
-			
-		}
-		// The single value period is distributed across the lifecycle stages COLD AND DELETED. WARM is not considered for now, as an rolled over index should 
-		// move to WARM immediatly after roll-over. This might be enhanced later if needed with extra config options instead of days only
-		if(periodConfig.days) {
-			var givenDays = parseInt(periodConfig.days);
-			logger.info(`Setup ILM retention period for index: ${indexName} based on ${givenDays} number of days.`);
-			// The given number of days is distrbuted evenly for stages COLD & DELETE
-			var coldDays = Math.round(givenDays / 2); // It stay for a while warm before it goes to COLD
-			var deleteDays = givenDays; // It stay for a while in COLD before delete
-			ilmConfig.policy.phases.cold.min_age = `${coldDays}d`;
-			ilmConfig.policy.phases.delete.min_age = `${deleteDays}d`;
-		}
-	}
-	return ilmConfig;
-}
-
 async function getHostname(params, options) {
 	const hostname = os.hostname();
 	options.logger.debug(`API-Builder process is running on host: ${hostname}`);
@@ -327,9 +152,6 @@ async function getHostname(params, options) {
 module.exports = {
 	getIndexConfig,
 	getIndicesForLogtype,
-	createIndices, 
-	updateRolloverAlias,
 	getPayloadFilename,
-	getHostname,
-	setupILMRententionPeriod
+	getHostname
 };

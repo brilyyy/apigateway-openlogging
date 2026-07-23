@@ -26,5 +26,9 @@ RUN npm ci --production --no-optional
 # check every 5s to ensure this service is healthy
 HEALTHCHECK --interval=5s --start-period=10s --timeout=5s --retries=5 CMD node healthcheck.js
 
+ENV OTEL_SERVICE_NAME=apibuilder4elastic
+ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4317
+ENV OTEL_TRACES_EXPORTER=otlp
+
 # Starts the service
 CMD ["node", "."]

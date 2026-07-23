@@ -33,44 +33,6 @@
 	},
 	"start": "authorization.1",
 	"nodes": {
-		"javascript.1": {
-			"type": "nodehandler://@axway/api-builder-plugin-fn-javascript/javascript",
-			"name": "Define GetInfo Index",
-			"method": "Execute",
-			"parameters": [
-				{
-					"name": "data",
-					"type": "jsonpath",
-					"value": "$",
-					"metaName": "data",
-					"metaDescription": "The value to apply as the `data` argument to the JavaScript code. For objects and arrays, `data` is passed by reference."
-				},
-				{
-					"name": "code",
-					"type": "string",
-					"value": "\"// Perhaps there is a region given\\n  let region = data.params.region;\\n  \\n  let index = 'apigw-traffic-details';\\n  // Atach the region if given\\n  if(region) {\\n    index = `${index}-${region.toLowerCase()}`;\\n  }\\n  index = `${index}-*`;\\n  \\n  if(data.config.testElasticIndex) {\\n    index = data.config.testElasticIndex;\\n  }\\n  \\n  return index;\"",
-					"metaName": "code",
-					"metaDescription": "A JavaScript function body. Supports `await` and returning promises."
-				}
-			],
-			"outputs": {
-				"next": {
-					"context": "$.index",
-					"routes": [
-						"javascript.2"
-					],
-					"metaName": "Next"
-				},
-				"error": {
-					"context": "$.error",
-					"routes": [
-						"http.5"
-					],
-					"metaName": "Error"
-				}
-			},
-			"metaMethod": "Execute"
-		},
 		"javascript.2": {
 			"type": "nodehandler://@axway/api-builder-plugin-fn-javascript/javascript",
 			"name": "Check GetInfo Params",
@@ -109,45 +71,71 @@
 			},
 			"metaMethod": "Execute"
 		},
-		"elasticsearch.1": {
-			"type": "nodehandler://@axway-api-builder-ext/api-builder-plugin-fn-elasticsearch/elasticsearch",
-			"name": "Search GetInfo",
-			"method": "search",
+		"loki.1": {
+			"type": "nodehandler://api-builder-plugin-loki/loki",
+			"name": "Query Loki",
+			"method": "queryRange",
 			"parameters": [
 				{
-					"name": "index",
+					"name": "logql",
 					"type": "jsonpath",
-					"value": "$.index",
-					"metaName": "Index",
-					"metaDescription": "Comma-separated list or wildcard expression of index names used to limit the request."
+					"value": "$.loki.query.logql",
+					"metaName": "LogQL",
+					"metaDescription": "The LogQL query expression."
 				},
 				{
-					"name": "query",
+					"name": "start",
 					"type": "jsonpath",
-					"value": "$.elasticsearch.query",
-					"metaName": "Query",
-					"metaDescription": "Defines the search definition using the Query DSL. Learn more: https://www.elastic.co/guide/en/elasticsearch/reference/7.x/query-dsl.html"
+					"value": "$.loki.query.start",
+					"metaName": "Start",
+					"metaDescription": "The start time for the query range."
+				},
+				{
+					"name": "limit",
+					"type": "jsonpath",
+					"value": "$.loki.query.limit",
+					"metaName": "Limit",
+					"metaDescription": "Maximum number of log entries to return."
 				}
 			],
 			"outputs": {
 				"next": {
-					"routes": ["traffic-monitor-api-utils.1"],
-					"context": "$.elasticsearch.result"
-				},
-				"noResult": {
-					"routes": ["traffic-monitor-api-utils.1"],
-					"context": "$.elasticsearch.result"
-				},
-				"missingIndex": {
-					"routes": ["http.1"],
-					"context": "$.error"
+					"routes": ["traffic-monitor-api-utils.3"],
+					"context": "$.loki.result"
 				},
 				"error": {
 					"routes": ["http.1"],
 					"context": "$.error"
 				}
 			},
-			"metaMethod": "Search"
+			"metaMethod": "Query Range"
+		},
+		"traffic-monitor-api-utils.3": {
+			"type": "nodehandler://api-builder-plugin-traffic-monitor-api-utils/traffic-monitor-api-utils",
+			"name": "Format GetInfo results",
+			"method": "formatGetInfoResults",
+			"parameters": [
+				{
+					"name": "lokiResults",
+					"type": "jsonpath",
+					"value": "$.loki.result",
+					"metaName": "Loki Results",
+					"metaDescription": "The results returned from Loki queryRange."
+				}
+			],
+			"outputs": {
+				"next": {
+					"routes": ["traffic-monitor-api-utils.1"],
+					"context": "$.elasticsearch.result",
+					"metaName": "Next"
+				},
+				"error": {
+					"routes": ["http.1"],
+					"context": "$.error",
+					"metaName": "Error"
+				}
+			},
+			"metaMethod": "Format GetInfo Results"
 		},
 		"http.2": {
 			"type": "nodehandler://axway-flow/http",
@@ -392,7 +380,7 @@
 					"routes": [
 						"authorization.2"
 					],
-					"context": "$.elasticsearch.query",
+					"context": "$.loki.query",
 					"metaName": "Next"
 				},
 				"error": {
@@ -413,7 +401,7 @@
 			"outputs": {
 				"skip": {
 					"routes": [
-						"elasticsearch.1"
+						"loki.1"
 					],
 					"context": "$.authzConfig",
 					"metaName": "Skip"
@@ -455,9 +443,9 @@
 				{
 					"name": "elasticQuery",
 					"type": "jsonpath",
-					"value": "$.elasticsearch.query",
-					"metaName": "Elasticsearch query",
-					"metaDescription": "The Elasticsearch query that should be enhanced with a filter."
+					"value": "$.loki.query",
+					"metaName": "Loki query",
+					"metaDescription": "The Loki query that should be enhanced with a filter."
 				},
 				{
 					"name": "indexProperty",
@@ -470,9 +458,9 @@
 			"outputs": {
 				"next": {
 					"routes": [
-						"elasticsearch.1"
+						"loki.1"
 					],
-					"context": "$.elasticsearch.query",
+					"context": "$.loki.query",
 					"metaName": "Next"
 				},
 				"error": {
@@ -493,9 +481,9 @@
 				{
 					"name": "elasticQuery",
 					"type": "jsonpath",
-					"value": "$.elasticsearch.query",
-					"metaName": "Elasticsearch query",
-					"metaDescription": "The Elasticsearch query that should be enhanced with a filter."
+					"value": "$.loki.query",
+					"metaName": "Loki query",
+					"metaDescription": "The Loki query that should be enhanced with a filter."
 				},
 				{
 					"name": "user",
@@ -515,9 +503,9 @@
 			"outputs": {
 				"next": {
 					"routes": [
-						"elasticsearch.1"
+						"loki.1"
 					],
-					"context": "$.elasticsearch.query",
+					"context": "$.loki.query",
 					"metaName": "Next"
 				},
 				"noAccess": {
@@ -638,7 +626,7 @@
 			"outputs": {
 				"next": {
 					"routes": [
-						"javascript.1"
+						"javascript.2"
 					],
 					"context": "$.gatewayTopology"
 				},

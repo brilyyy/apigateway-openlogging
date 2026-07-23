@@ -1,0 +1,66 @@
+name: Loki Plugin
+description: Provides methods to query Grafana Loki for log data.
+connector: api-builder-plugin-loki
+methods:
+  queryRange:
+    name: Query Loki (Range)
+    description: Query Loki with a LogQL expression over a time range.
+    parameters:
+      logql:
+        name: LogQL Query
+        description: The LogQL query expression.
+        required: true
+        type: string
+      start:
+        name: Start
+        description: Start time (RFC3339 or Unix timestamp in nanoseconds).
+        required: false
+        type: string
+      end:
+        name: End
+        description: End time (RFC3339 or Unix timestamp in nanoseconds).
+        required: false
+        type: string
+      limit:
+        name: Limit
+        description: Maximum number of entries to return. Defaults to 1000.
+        required: false
+        type: number
+      direction:
+        name: Direction
+        description: Query direction (forward or backward). Defaults to backward.
+        required: false
+        type: string
+    outputs:
+      next:
+        name: Next
+        description: Query results returned successfully.
+      error:
+        name: Error
+        description: An error occurred during the query.
+  queryInstant:
+    name: Query Loki (Instant)
+    description: Query Loki with a LogQL expression at a single point in time.
+    parameters:
+      logql:
+        name: LogQL Query
+        description: The LogQL query expression.
+        required: true
+        type: string
+      time:
+        name: Time
+        description: Evaluation time (RFC3339 or Unix timestamp in nanoseconds).
+        required: false
+        type: string
+      limit:
+        name: Limit
+        description: Maximum number of entries to return. Defaults to 1000.
+        required: false
+        type: number
+    outputs:
+      next:
+        name: Next
+        description: Query results returned successfully.
+      error:
+        name: Error
+        description: An error occurred during the query.

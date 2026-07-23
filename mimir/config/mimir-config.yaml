@@ -1,0 +1,48 @@
+multitenancy_enabled: false
+
+blocks_storage:
+  backend: filesystem
+  filesystem:
+    dir: /data/blocks
+  tsdb:
+    dir: /data/tsdb
+  bucket_store:
+    sync_dir: /data/bucket-sync
+
+compactor:
+  data_dir: /data/compactor
+  sharding_ring:
+    kvstore:
+      store: inmemory
+
+distributor:
+  ring:
+    kvstore:
+      store: inmemory
+
+ingester:
+  ring:
+    kvstore:
+      store: inmemory
+    replication_factor: 1
+
+ruler:
+  storage:
+    backend: filesystem
+    filesystem:
+      dir: /data/rules
+
+server:
+  http_listen_port: 9009
+  grpc_listen_port: 9095
+
+activity_tracker:
+  filepath: /data/activity.log
+
+limits:
+  ingestion_rate: 50000
+  ingestion_burst_size: 100000
+  max_global_series_per_user: 0
+
+analytics:
+  reporting_enabled: false
