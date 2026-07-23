@@ -1,5 +1,19 @@
 .DS_Store
-
 .vscode/launch.json
-
 helm_old
+
+# Unrelated test/temp files
+Archive.zip
+axway-btn.txt
+test-cek.txt
+
+# GeoIP databases (download separately)
+alloy/geoip/
+
+# Docker volumes
+loki/loki-data/
+grafana/grafana-data/
+mimir/mimir-data/
+tempo/tempo-data/
+prometheus/prom-data/
+alloy/alloy-data/
