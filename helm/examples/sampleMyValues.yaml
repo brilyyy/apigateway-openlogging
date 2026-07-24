@@ -1,4 +1,4 @@
-apibuilder4elastic:
+apibuilder4loki:
   secrets:
     elasticsearchUsername: "elastic"
     elasticsearchPassword: "TGSOaIKtajLtAEdPupSS"

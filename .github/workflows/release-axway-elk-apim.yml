@@ -1,20 +1,20 @@
-name: Release Axway ELK APIM
+name: Release Axway LGTM APIM
 
 on:
   release:
     types: [published]
 
 jobs:
-  release-elk-apim:
-    name: Release APIM4Elastic
+  release-lgtm-apim:
+    name: Release APIM4Loki
     runs-on: ubuntu-latest
     env:
-      RELEASE_NAME: axway-apim-elk-${{ github.event.release.tag_name }}
+      RELEASE_NAME: axway-apim-lgtm-${{ github.event.release.tag_name }}
 
     steps:
     - uses: actions/checkout@v2
     - name: Create release archive
-      run: tar --transform 's,^,${{ env.RELEASE_NAME }}/,' -czvf ${{ env.RELEASE_NAME }}.tar.gz --exclude='*.bats' config elasticsearch filebeat kibana logstash docker-compose.yml nodemanager metricbeat apm README.md CHANGELOG.md env-sample
+      run: tar --transform 's,^,${{ env.RELEASE_NAME }}/,' -czvf ${{ env.RELEASE_NAME }}.tar.gz --exclude='*.bats' config loki grafana mimir tempo prometheus alloy docker-compose.yml nodemanager apm README.md CHANGELOG.md env-sample
     - name: create-checksum
       run: sha256sum "${{ env.RELEASE_NAME }}".tar.gz >${{ env.RELEASE_NAME }}-checksum.txt
     - name: upload-archive
@@ -38,8 +38,8 @@ jobs:
     - name: Publish Docker image
       uses: elgohr/Publish-Docker-Github-Action@2.13
       with:
-        name: cwiechmann/apibuilder4elastic
-        workdir: 'apibuilder4elastic'
+        name: cwiechmann/apibuilder4loki
+        workdir: 'apibuilder4loki'
         username: ${{ secrets.DOCKER_USERNAME }}
         password: ${{ secrets.DOCKER_PASSWORD }}
         tags: "${{ github.event.release.tag_name }}"

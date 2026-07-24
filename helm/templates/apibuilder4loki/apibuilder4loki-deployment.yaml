@@ -1,0 +1,92 @@
+{{- if .Values.apibuilder4loki.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ template "apibuilder4loki.fullname" . }}
+  labels:
+    {{- include "apibuilder4loki.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.apibuilder4loki.autoscaling.enabled }}
+  replicas: {{ .Values.apibuilder4loki.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "apibuilder4loki.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: {{ .Values.global.updateStrategy }}
+  template:
+    metadata:
+      labels:
+        {{- include "apibuilder4loki.selectorLabels" . | nindent 8 }}
+      annotations:
+        {{/* This forces a restart if the configmap has changed */}}
+        configchecksum: {{ include (print .Template.BasePath "/apibuilder4loki/apibuilder4loki-config.yaml") . | sha256sum | trunc 63 }}
+    spec:
+      containers:
+      - name: {{ .Chart.Name }}
+{{- if .Values.apibuilder4loki.envFrom }}
+        envFrom:
+{{ toYaml .Values.apibuilder4loki.envFrom | indent 10 }}
+{{- end }}
+{{- if .Values.apibuilder4loki.extraEnvs }}
+        env: {{ toYaml .Values.apibuilder4loki.extraEnvs | nindent 10 }}
+{{- end }}
+        image: {{ .Values.apibuilder4loki.image }}:{{ .Values.apibuilder4loki.imageTag }}
+        imagePullPolicy: {{ .Values.apibuilder4loki.imagePullPolicy | quote }}
+        volumeMounts:
+        {{- range .Values.apibuilder4loki.secretMounts }}
+        - name: {{ .name }}
+          mountPath: {{ .path }}
+          {{- if .subPath }}
+          subPath: {{ .subPath }}
+          {{- end }}
+        {{- end }}
+        {{- if .Values.apibuilder4loki.extraVolumeMounts }}
+{{ toYaml ( .Values.apibuilder4loki.extraVolumeMounts ) | indent 8 }}
+        {{- end }}
+        ports:
+        - containerPort: {{ .Values.apibuilder4loki.port }}
+        resources: 
+{{ toYaml .Values.apibuilder4loki.resources | indent 10 }}
+        readinessProbe:
+          tcpSocket:
+            port: {{ .Values.apibuilder4loki.port }}
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: {{ .Values.apibuilder4loki.port }}
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        lifecycle:
+          preStop:
+            exec:
+              command: ["sleep","90"]
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        #command: ["sh", "-c", "tail -f /dev/null" ]
+      restartPolicy: Always
+      {{- with .Values.tolerations }}
+      tolerations:
+{{ toYaml . | indent 6 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+{{ toYaml . | indent 8 }}
+      {{- end }}
+      securityContext:
+{{ toYaml .Values.apibuilder4loki.podSecurityContext | indent 8 }}
+      serviceAccountName: {{ .Values.global.serviceAccountName }}
+      volumes:
+        {{- range .Values.apibuilder4loki.secretMounts }}
+        - name: {{ .name }}
+          secret:
+            secretName: {{ .secretName }}
+            {{- if .defaultMode }}
+            defaultMode: {{ .defaultMode }}
+            {{- end }}
+        {{- end }}
+        {{- if .Values.apibuilder4loki.extraVolumes }}
+{{ toYaml ( .Values.apibuilder4loki.extraVolumes ) | indent 8 }}
+        {{- end }}
+{{- end }}

@@ -158,6 +158,6 @@ PROMETHEUS_URL=http://prometheus:9090
 ################################################################################################
 # SSL certificates for API-Builder HTTPS endpoint
 # Used-By: API-Builder
-API_BUILDER_SSL_KEY=config/certificates/apibuilder4elastic.key
-API_BUILDER_SSL_CERT=config/certificates/apibuilder4elastic.crt
+API_BUILDER_SSL_KEY=config/certificates/apibuilder4loki.key
+API_BUILDER_SSL_CERT=config/certificates/apibuilder4loki.crt
 API_BUILDER_SSL_KEY_PASSWORD=

@@ -1,0 +1,22 @@
+{{- if .Values.apibuilder4loki.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ template "apibuilder4loki.fullname" . }}-config
+  labels:
+    {{- include "apibuilder4loki.labels" . | nindent 4 }}
+data:
+  LOKI_URL: {{ required "The value global.lokiUrl is missing." .Values.global.lokiUrl | quote }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: {{ required "The value global.tempoUrl is missing." .Values.global.tempoUrl | quote }}
+  ADMIN_NODE_MANAGER: {{ required "The Admin-Node-Manager URL (apibuilder4loki.anmUrl) is required." .Values.apibuilder4loki.anmUrl | quote }}
+  API_MANAGER: {{ default "" .Values.apibuilder4loki.apimgrUrl | quote }}
+  API_BUILDER_SSL_CERT: {{ default "config/certificates/apibuilder4loki.crt" .Values.apibuilder4loki.ssl.cert | quote }}
+  API_BUILDER_SSL_KEY: {{ default "config/certificates/apibuilder4loki.key" .Values.apibuilder4loki.ssl.key | quote }}
+  API_BUILDER_LOCAL_API_LOOKUP_FILE: {{ default "" .Values.apibuilder4loki.localAPILookup | quote}}
+  AUTHZ_CONFIG: {{ default "" .Values.apibuilder4loki.authzConfig | quote}}
+  RETENTION_PERIOD_CONFIG: {{ default "" .Values.apibuilder4loki.retentionPeriodConfig | quote}}
+  PAYLOAD_HANDLING_ENABLED: {{ default true .Values.apibuilder4loki.payloadEnabled | quote }}
+  MANAGEMENT_KPIS_ENABLED: {{ default true .Values.apibuilder4loki.apimanagerEnabled | quote }}
+  API_MANAGER_ENABLED: {{ default true .Values.apibuilder4loki.managementKPIsEnabled | quote }}
+  LOG_LEVEL: {{ default "info" .Values.apibuilder4loki.logLevel | quote }}
+{{- end }}

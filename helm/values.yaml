@@ -8,13 +8,13 @@ global:
   imagePullSecrets: []
 
 ##################################################################################################################################
-#          A P I - B U I L D E R 4 E L A S T I C
+#          A P I - B U I L D E R 4 L O K I
 ##################################################################################################################################
 
-apibuilder4elastic:
-  # Enables the APIBuilder4Elastic, which is required for the solution to work. So very unlikely to disable
+apibuilder4loki:
+  # Enables the APIBuilder4Loki, which is required for the solution to work. So very unlikely to disable
   enabled: true
-  image: "cwiechmann/apibuilder4elastic"
+  image: "cwiechmann/apibuilder4loki"
   imageTag: "v4.5.0"
   imagePullPolicy: IfNotPresent
   nameOverride: "apibuilder4lgtm"
@@ -41,25 +41,25 @@ apibuilder4elastic:
   # Defaults to the same host as anmUrl if not given
   # apimgrUrl: "https://my-api-manager-host:8075"
 
-  # If enabled, the secret <releaseName>-apim4lgtm-apibuilder4elastic-secret
+  # If enabled, the secret <releaseName>-apim4lgtm-apibuilder4loki-secret
   # is automatically created and used below as envFrom input.
   # Alternatively and recommended for production, create your own secret with the
   # same or different name and reference it in the envFrom below.
   # Details about the necessary environment variables can be found in
-  # templates/apibuilder4elastic/apibuilder4elastic-secret.yaml
+  # templates/apibuilder4loki/apibuilder4loki-secret.yaml
   secrets:
     enabled: true
     apimgrUsername: "apiadmin"
     apimgrPassword: "changeme"
 
   # Injects the environment variables from the ConfigMaps and Secrets into the
-  # APIBuilder4Elastic pod. Specify your own ConfigMaps or Secrets if you don't
+  # APIBuilder4Loki pod. Specify your own ConfigMaps or Secrets if you don't
   # provide Configuration and Secrets as part of this values.yaml.
   envFrom:
     - configMapRef:
-        name: axway-lgtm-apim4lgtm-apibuilder4elastic-config
+        name: axway-lgtm-apim4lgtm-apibuilder4loki-config
     - secretRef:
-        name: axway-lgtm-apim4lgtm-apibuilder4elastic-secret
+        name: axway-lgtm-apim4lgtm-apibuilder4loki-secret
 
   # A list of secrets and their paths to mount inside the pod
   # Use this to mount your secrets (Keys & Certificates) for API-Builder into the pod
@@ -69,11 +69,11 @@ apibuilder4elastic:
       path: /app/config/certificates
 
   # extraVolumeMounts mounts your volumes into the API-Builder pod.
-  # Payload is expected at /var/log/payloads by APIBuilder4Elastic
+  # Payload is expected at /var/log/payloads by APIBuilder4Loki
   extraVolumeMounts:
-  #  - name: apibuilder4elastic-payload
+  #  - name: apibuilder4loki-payload
   #    mountPath: /var/log/payloads
-  # APIBuilder4Elastic expects custom configuration in the config folder
+  # APIBuilder4Loki expects custom configuration in the config folder
   #  - name: axway-lgtm-custom-config
   #    mountPath: /app/config
 
@@ -81,12 +81,12 @@ apibuilder4elastic:
   # For instance to add payload volumes or extra config files.
   extraVolumes:
   # Payloads stored by the API-Gateway OpenTraffic
-  #  - name: apibuilder4elastic-payload
+  #  - name: apibuilder4loki-payload
   #    nfs:
   #      server: my-nfs-server
   #      path: /
   # Use hostPath volume - don't use it for production
-  #  - name: apibuilder4elastic-payload
+  #  - name: apibuilder4loki-payload
   #    hostPath:
   #      path: /tmp/data/apimgr/logs/payload
   #      type: Directory
@@ -95,35 +95,35 @@ apibuilder4elastic:
   #    configMap:
   #      name: custom-configuration
 
-  # Setup the SSL-Configuration for API-Builder4Elastic
+  # Setup the SSL-Configuration for API-Builder4Loki
   # Use secretMounts to mount your keys & certificates into pod
   # and configure them here.
   ssl: {}
-  #  key: "config/certificates/apibuilder4elastic.key"
-  #  cert: "config/certificates/apibuilder4elastic.crt"
+  #  key: "config/certificates/apibuilder4loki.key"
+  #  cert: "config/certificates/apibuilder4loki.crt"
   #  password: ""
 
   # localAPILookup enables the Local API-Lookup feature
   # Use extraVolumes & extraVolumeMounts to mount your custom configuration into
-  # the API-Builder4Elastic container.
+  # the API-Builder4Loki container.
   # To learn more read the description of parameter API_BUILDER_LOCAL_API_LOOKUP_FILE
   # localAPILookup: "./config/api-lookup.json"
 
   # authzConfig sets the path to the authorization config file
   # Use extraVolumes & extraVolumeMounts to mount your custom configuration into
-  # the API-Builder4Elastic container.
+  # the API-Builder4Loki container.
   # To learn more read the description of parameter AUTHZ_CONFIG
   # authzConfig: "./config/my-authorization-config.js"
 
   # retentionPeriod sets the path to the retentionPeriod config file
   # Use extraVolumes & extraVolumeMounts to mount your custom configuration into
-  # the API-Builder4Elastic container.
+  # the API-Builder4Loki container.
   # To learn more read the description of parameter RETENTION_PERIOD_CONFIG
   # retentionPeriodConfig: "./config/my-retention-period-config.json"
 
   # payloadEnabled set to false, API-Builder will not try to read the payload files
   # Use extraVolumes & extraVolumeMounts to mount your payloads into
-  # the API-Builder4Elastic container.
+  # the API-Builder4Loki container.
   # To learn more read the description of parameter PAYLOAD_HANDLING_ENABLED
   # payloadEnabled: "false"
 
@@ -137,7 +137,7 @@ apibuilder4elastic:
   # If you do not use an API-Manager, please set this parameter to false.
   # apimanagerEnabled: "false"
 
-  # logLevel of API-Builder4Elastic. When encountering issues, enable debug. Also enable debug
+  # logLevel of API-Builder4Loki. When encountering issues, enable debug. Also enable debug
   # if you want to raise an issue.
   #logLevel: "debug"
 
@@ -154,7 +154,7 @@ apibuilder4elastic:
   podSecurityContext:
     runAsUser: 100
     fsGroup: 101
-  # Makes the apibuilder4elastic externally available for the Admin-Node-Manager
+  # Makes the apibuilder4loki externally available for the Admin-Node-Manager
   # This example is using an Nginx Ingress-Controller
   ingress:
     enabled: false

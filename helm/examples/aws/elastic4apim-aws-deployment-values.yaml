@@ -1,7 +1,7 @@
 
 
 # A sample myvalues.yaml file
-apibuilder4elastic: 
+apibuilder4loki: 
   anmUrl: "https://anm.axway-apim-on-eks.de:443"
   apimgrUrl: "https://manager.axway-apim-on-eks.de:443"
   secrets: 

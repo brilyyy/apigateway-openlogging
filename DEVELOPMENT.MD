@@ -7,14 +7,14 @@
    - `helm/Chart.yaml` — version and appVersion
    - `helm/values.yaml` — API-Builder imageTag
    - `docker-compose.yml` — API-Builder image tag
-   - `apibuilder4elastic/package.json` — version
+   - `apibuilder4loki/package.json` — version
    - `CHANGELOG.md` — release version and date
 3. Create a GitHub release with tag (e.g. `v5.0.0`)
 
 ### Run Tests
 
 ```bash
-cd apibuilder4elastic
+cd apibuilder4loki
 npm install
 npm test
 ```

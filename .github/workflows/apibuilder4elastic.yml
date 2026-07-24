@@ -1,16 +1,15 @@
-# This workflow is validating the API-Builder exposed Traffic-Monitor API. 
-# For that an Elasticsearch instance is started, test-data inserted and the 
-# API-Builder Traffic-Monitor API is executed with all possible parameters.
+# This workflow validates the API-Builder Traffic-Monitor API.
+# Tests run against a Loki instance with test data.
 
-name: API-Builder4Elastic tests
+name: API-Builder4Loki tests
 
 on: [push, pull_request]
 
 jobs:
-  test-elk-util-flow-node:
+  test-util-flow-node:
     if: "!contains(github.event.head_commit.message, 'skip ci')"
     env:
-      workingDirectory: 'apibuilder4elastic/custom_flow_nodes/api-builder-plugin-elk-solution-utils'
+      workingDirectory: 'apibuilder4loki/custom_flow_nodes/api-builder-plugin-utils'
 
     runs-on: ubuntu-latest
 
@@ -33,7 +32,7 @@ jobs:
   apim-util-flow-node:
     if: "!contains(github.event.head_commit.message, 'skip ci')"
     env:
-      workingDirectory: 'apibuilder4elastic/custom_flow_nodes/api-builder-plugin-axway-api-management'
+      workingDirectory: 'apibuilder4loki/custom_flow_nodes/api-builder-plugin-axway-api-management'
 
     runs-on: ubuntu-latest
 
@@ -56,7 +55,7 @@ jobs:
   traffic-monitor-util-flow-node:
     if: "!contains(github.event.head_commit.message, 'skip ci')"
     env:
-      workingDirectory: 'apibuilder4elastic/custom_flow_nodes/api-builder-plugin-traffic-monitor-api-utils'
+      workingDirectory: 'apibuilder4loki/custom_flow_nodes/api-builder-plugin-traffic-monitor-api-utils'
 
     runs-on: ubuntu-latest
 
@@ -79,7 +78,7 @@ jobs:
   authorization-plugin:
     if: "!contains(github.event.head_commit.message, 'skip ci')"
     env:
-      workingDirectory: 'apibuilder4elastic/custom_flow_nodes/api-builder-plugin-authorization'
+      workingDirectory: 'apibuilder4loki/custom_flow_nodes/api-builder-plugin-authorization'
 
     runs-on: ubuntu-latest
 
@@ -101,19 +100,17 @@ jobs:
 
   test-traffic-monitor-api:
     name: Test Traffic-Monitor API
-    needs: [test-elk-util-flow-node, apim-util-flow-node, traffic-monitor-util-flow-node, authorization-plugin]
+    needs: [test-util-flow-node, apim-util-flow-node, traffic-monitor-util-flow-node, authorization-plugin]
     if: "!contains(github.event.head_commit.message, 'skip ci')"
     env:
-      workingDirectory: 'apibuilder4elastic'
+      workingDirectory: 'apibuilder4loki'
 
     runs-on: ubuntu-latest
     services:
-      elasticsearch:
-        image: docker.elastic.co/elasticsearch/elasticsearch:7.17.3
+      loki:
+        image: grafana/loki:2.9.0
         ports: 
-          - 9200:9200
-          - 9300:9300
-        options: -e "discovery.type=single-node"
+          - 3100:3100
 
     steps:
     - uses: actions/checkout@v2
@@ -121,22 +118,17 @@ jobs:
       uses: actions/setup-node@v1
       with:
         node-version: 12.x
-    - name: Sleep 15 seconds to make sure ES is ready
+    - name: Sleep 10 seconds to make sure Loki is ready
       uses: jakejarvis/wait-action@master
       with:
-        time: '15s'
-    - name: Show ES Logs
-      run: |
-        echo "Logs of ES-Service container: ${{ job.services.elasticsearch.id }}"
-        docker logs "${{ job.services.elasticsearch.id }}"
+        time: '10s'
     - name: Test API-Builder API
       working-directory: ${{env.workingDirectory}}
       env:
-        ELASTICSEARCH_HOSTS: 'http://localhost:9200'
+        LOKI_URL: 'http://localhost:3100'
         VALIDATE_CONFIG: false
-        ELASTICSEARCH_SSL_VERIFICATIONMODE: false
         LOG_LEVEL: DEBUG
-        DISABLE_SETUP_FLOWS: true # Disable Elasticsearch setup flows for the tests.
+        DISABLE_SETUP_FLOWS: true
         CI: true
       run: | 
         npm ci
@@ -144,12 +136,12 @@ jobs:
         npm test
 
 
-  push-latest-apibuilder4elastic:
-    name: Push latest APIBuilder4Elastic
+  push-latest-apibuilder4loki:
+    name: Push latest APIBuilder4Loki
     needs: [test-traffic-monitor-api]
     if: "!contains(github.event.head_commit.message, 'skip ci')"
     env:
-      workingDirectory: 'apibuilder4elastic'
+      workingDirectory: 'apibuilder4loki'
 
     runs-on: ubuntu-latest
     steps:
@@ -157,7 +149,7 @@ jobs:
     - name: Publish Docker image (latest)
       uses: elgohr/Publish-Docker-Github-Action@2.13
       with:
-        name: cwiechmann/apibuilder4elastic
+        name: cwiechmann/apibuilder4loki
         workdir: ${{env.workingDirectory}}
         username: ${{ secrets.DOCKER_USERNAME }}
         password: ${{ secrets.DOCKER_PASSWORD }}

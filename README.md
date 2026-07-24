@@ -120,7 +120,7 @@ Import the policy fragment `nodemanager/policy-use-elasticsearch-api-7.7.0.xml` 
 
 Add to `conf/envSettings.props`:
 ```
-env.API_BUILDER_URL=https://apibuilder4elastic:8443
+env.API_BUILDER_URL=https://apibuilder4loki:8443
 ```
 
 For regional deployments:
@@ -136,7 +136,7 @@ Configure authorization:
 ```bash
 cp config/authorization-config-sample.js config/my-authorization-config.js
 vi .env  # Set AUTHZ_CONFIG=./config/my-authorization-config.js
-docker compose restart apibuilder4elastic
+docker compose restart apibuilder4loki
 ```
 
 ## Configuration Reference
@@ -208,7 +208,7 @@ API-Builder exports OpenTelemetry traces to Tempo. Configure via:
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4317
-OTEL_SERVICE_NAME=apibuilder4elastic
+OTEL_SERVICE_NAME=apibuilder4loki
 ```
 
 View traces in Grafana: Explore → Tempo → Search by service name.
@@ -269,7 +269,7 @@ open http://localhost:12345
 ### API-Builder not returning data
 ```bash
 # Check API-Builder logs
-docker logs apibuilder4elastic
+docker logs apibuilder4loki
 
 # Verify Loki has data
 curl 'http://localhost:3100/loki/api/v1/labels'

@@ -1,0 +1,19 @@
+{{- if .Values.apibuilder4loki.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ template "apibuilder4loki.fullname" . }}
+  labels:
+    {{- include "apibuilder4loki.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  ports:
+  - name: {{ .Values.apibuilder4loki.name }}
+    port: {{ .Values.apibuilder4loki.port }}
+    targetPort: {{ .Values.apibuilder4loki.port }}
+    protocol: TCP
+  selector:
+    {{- include "apibuilder4loki.selectorLabels" . | nindent 4 }}
+  sessionAffinity: ClientIP
+  type: ClusterIP
+{{- end }}

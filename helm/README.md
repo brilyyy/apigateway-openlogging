@@ -1,4 +1,4 @@
-# Axway APIM-Management4Elastic - Helm-Chart
+# Axway APIM-Management4Loki - Helm-Chart
 
 This page provides information on how to deploy the Axway API Management for Elastic solution on a Kubernetes or 
 OpenShift cluster using Helm.  
@@ -46,21 +46,16 @@ Create your own `myvalues.yaml` based on the standard [`values.yaml`](values.yam
 The following represents the most simple `myvalues.yaml` assuming the API-Management Plattform + Filebeat is running externally to the Kubernetes cluster as indicated in the illustration above:  
 
 ```yaml
-apibuilder4elastic: 
+apibuilder4loki: 
   anmUrl: "https://my-admin-node-manager:8090"
   secrets: 
     apimgrUsername: "apiadmin"
     apimgrPassword: "changeme"
-# Enable, if you would like to deploy a new Elasticsearch cluster for the solution
-elasticsearch:
+# Enable Loki for log storage
+loki:
   enabled: true
-  volumeClaimTemplate:
-    accessModes: [ "ReadWriteOnce" ]
-    resources:
-      requests:
-        storage: 1Gi
-# Enable, if you would like to deploy Kibana for the solution
-kibana:
+# Enable Grafana for visualization
+grafana:
   enabled: true
 ```
 
@@ -85,7 +80,7 @@ kubectl apply -n apim-elk -f https://raw.githubusercontent.com/Axway-API-Managem
 
 With Elasticsearch volumes and your `myvalues.yaml` file in place, you can start the installation:  
 ```
-helm install -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v4.5.0/helm-chart-apim4elastic-v4.5.0.tgz
+helm install -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v4.5.0/helm-chart-apim4lgtm-v4.5.0.tgz
 ```
 👉 __Please note:__ The Helm Release-Name: __axway-elk__ is mandatory. Read [here](#why-helm-release-name-axway-elk) why.  
 
@@ -94,43 +89,43 @@ You may run the following commands to check the status of the deployment, pods, 
 // Check the installed release
 helm list -n apim-elk
 NAME            NAMESPACE       REVISION        UPDATED                                 STATUS          CHART                           APP VERSION   
-axway-elk       apim-elk        1               2021-05-03 14:22:08.9325287 +0200 CEST  deployed        apim4elastic-4.2.0              4.2.0
+axway-elk       apim-elk        1               2021-05-03 14:22:08.9325287 +0200 CEST  deployed        apim4lgtm-4.2.0              4.2.0
 
 // Check the pods, with Elasticsearch and Kibana enabled
 kubectl get pods -n apim-elk
 NAME                                                         READY   STATUS    RESTARTS   AGE 
-axway-elk-apim4elastic-apibuilder4elastic-65b5d56d77-5hv9z   1/1     Running   1          7h2m
-axway-elk-apim4elastic-elasticsearch-0                       1/1     Running   0          7h2m
-axway-elk-apim4elastic-elasticsearch-1                       1/1     Running   0          7h2m
-axway-elk-apim4elastic-kibana-7c6d4b675f-dnxj7               1/1     Running   0          7h2m
-axway-elk-apim4elastic-logstash-0                            1/1     Running   0          7h2m
-axway-elk-apim4elastic-memcached-56b7447d9-25xwb             1/1     Running   0          7h2m
+axway-elk-apim4lgtm-apibuilder4loki-65b5d56d77-5hv9z   1/1     Running   1          7h2m
+axway-elk-apim4lgtm-elasticsearch-0                       1/1     Running   0          7h2m
+axway-elk-apim4lgtm-elasticsearch-1                       1/1     Running   0          7h2m
+axway-elk-apim4lgtm-kibana-7c6d4b675f-dnxj7               1/1     Running   0          7h2m
+axway-elk-apim4lgtm-logstash-0                            1/1     Running   0          7h2m
+axway-elk-apim4lgtm-memcached-56b7447d9-25xwb             1/1     Running   0          7h2m
 
 // Check deployed services
 kubectl -n apim-elk get service
 NAME                                                TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE
-axway-elk-apim4elastic-apibuilder4elastic           ClusterIP   None            <none>        8443/TCP            7h7m
-axway-elk-apim4elastic-elasticsearch                ClusterIP   10.100.85.132   <none>        9200/TCP,9300/TCP   7h7m
-axway-elk-apim4elastic-elasticsearch-headless       ClusterIP   None            <none>        9200/TCP,9300/TCP   7h4m
-axway-elk-apim4elastic-kibana                       ClusterIP   10.105.84.214   <none>        5601/TCP            7h7m
-axway-elk-apim4elastic-logstash                     NodePort    10.103.53.111   <none>        5044:32001/TCP      7h7m
-axway-elk-apim4elastic-logstash-headless            ClusterIP   None            <none>        9600/TCP            7h7m
-axway-elk-apim4elastic-memcached                    ClusterIP   10.108.48.131   <none>        11211/TCP           7h7m
+axway-elk-apim4lgtm-apibuilder4loki           ClusterIP   None            <none>        8443/TCP            7h7m
+axway-elk-apim4lgtm-elasticsearch                ClusterIP   10.100.85.132   <none>        9200/TCP,9300/TCP   7h7m
+axway-elk-apim4lgtm-elasticsearch-headless       ClusterIP   None            <none>        9200/TCP,9300/TCP   7h4m
+axway-elk-apim4lgtm-kibana                       ClusterIP   10.105.84.214   <none>        5601/TCP            7h7m
+axway-elk-apim4lgtm-logstash                     NodePort    10.103.53.111   <none>        5044:32001/TCP      7h7m
+axway-elk-apim4lgtm-logstash-headless            ClusterIP   None            <none>        9600/TCP            7h7m
+axway-elk-apim4lgtm-memcached                    ClusterIP   10.108.48.131   <none>        11211/TCP           7h7m
 
 // Desribe a certain POD
-kubectl -n apim-elk describe pod axway-elk-apim4elastic-elasticsearch-0
+kubectl -n apim-elk describe pod axway-elk-apim4lgtm-elasticsearch-0
 
 // Get the logs for a POD
-kubectl -n apim-elk logs axway-elk-apim4elastic-apibuilder4elastic-65b5d56d77-5hv9z
+kubectl -n apim-elk logs axway-elk-apim4lgtm-apibuilder4loki-65b5d56d77-5hv9z
 ```
 
 If everything goes well and you Ingress-Configuration is running fine, you can access the different components on the following host-names:  
 
-https://kibana.apim4elastic.local  
-https://apibuilder.apim4elastic.local  
-https://elasticsearch.apim4elastic.local  
+https://kibana.apim4lgtm.local  
+https://apibuilder.apim4lgtm.local  
+https://elasticsearch.apim4lgtm.local  
 
-👉 This assumes, that Ingress is configured and DNS-Resolution for `apim4elastic.local` points to your cluster IP. Of course you can configure different Ingress-Hostnames. More details is out of scope for this document.
+👉 This assumes, that Ingress is configured and DNS-Resolution for `apim4lgtm.local` points to your cluster IP. Of course you can configure different Ingress-Hostnames. More details is out of scope for this document.
 
 At this point, it is still assumed, that the API-Management Plattform is running externally. Therefore, as the next step, you need to connect one or more Filebeats to Logstash running in Kubernetes. 
 
@@ -155,9 +150,9 @@ The following diagram illustrates the approach:
 This is an example setup:  
 ```
 // The service exposing Logstash as a NodePort on 32001
-kubectl -n apim-elk get services axway-elk-apim4elastic-logstash -o wide
+kubectl -n apim-elk get services axway-elk-apim4lgtm-logstash -o wide
 NAME                              TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE   SELECTOR
-axway-elk-apim4elastic-logstash   NodePort   10.110.89.215   <none>        5044:32001/TCP   85m   app=axway-elk-apim4elastic-logstash,chart=logstash,release=axway-elk
+axway-elk-apim4lgtm-logstash   NodePort   10.110.89.215   <none>        5044:32001/TCP   85m   app=axway-elk-apim4lgtm-logstash,chart=logstash,release=axway-elk
 
 // The given NodePort (default 32001) is exposed on all Worker-Nodes:
 kubectl get nodes -o wide
@@ -224,13 +219,13 @@ you generate passwords for the default Elasticsearch users and then store them i
 
 Run the following command to generate the passwords for the default users.
 ```
-kubectl -n apim-elk exec axway-elk-apim4elastic-elasticsearch-0 -- bin/elasticsearch-setup-passwords auto --batch --url https://localhost:9200
+kubectl -n apim-elk exec axway-elk-apim4lgtm-elasticsearch-0 -- bin/elasticsearch-setup-passwords auto --batch --url https://localhost:9200
 ```
 
 This structure shows how to setup the Elasticsearch users in your `myvalues.yaml` and disable anonymous access.
 
 ```yaml
-apibuilder4elastic:
+apibuilder4loki:
   secrets:
     elasticsearchUsername: "elastic"
     elasticsearchPassword: "XXXXXXXXXXXXXXXXXXXX"
@@ -306,10 +301,10 @@ TEST SUITE: None
 Adjust your `myvalues.yaml` to reference the created secret. Additionally you have to declare the default ConfigMap, if you don't want to manage that ConfigMap yourself.
 
 ```yaml
-apibuilder4elastic:
+apibuilder4loki:
   envFrom:
     - configMapRef:
-        name: axway-elk-apim4elastic-apibuilder4elastic-config
+        name: axway-elk-apim4lgtm-apibuilder4loki-config
     - secretRef:
         name: api-builder-secrets
   # Optionally you can disable the secrets driven by the values.yaml
@@ -321,12 +316,12 @@ apibuilder4elastic:
 
 Now you can install or upgrade the solution and in the process your Secret will inject the API Manager username and password into the API Builder container:
 ```
-helm install -n apim-elk -f myvalues.yaml axway-elk apim4elastic-3.0.0.tgz
+helm install -n apim-elk -f myvalues.yaml axway-elk apim4lgtm-3.0.0.tgz
 ```
 
 ### Custom certificates
 
-By default, necessary keys and certificates are automatically generated in a Secret: `axway-elk-apim4elastic-certificates` and included in the corresponding containers.  
+By default, necessary keys and certificates are automatically generated in a Secret: `axway-elk-apim4lgtm-certificates` and included in the corresponding containers.  
 There are a number of keys and certificates all issued by a single CA. All components trust certificates of this CA, which is especially necessary for the communication with Elasticsearch.
 If you use an external Elasticsearch cluster, then the corresponding CA of this cluster must be included in the environment.  
 
@@ -334,7 +329,7 @@ This is how you include an external Elasticsearch certificate into the solution.
 
 #### 1. Create a secret containing your CA
 ```
-kubectl create secret generic apim4elastic-elastic-ca --from-file=myElasticsearchCa.crt=myElasticsearchCa.crt --dry-run -o yaml > templates/elasticsearch-certificate.yaml
+kubectl create secret generic apim4lgtm-elastic-ca --from-file=myElasticsearchCa.crt=myElasticsearchCa.crt --dry-run -o yaml > templates/elasticsearch-certificate.yaml
 ```
 
 #### 2. Template it
@@ -343,7 +338,7 @@ Optionally you may change the generated Yaml file to really become a more flexib
 
 #### 3. Install or upgrade your setup chart
 ```
-helm upgrade -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v3.1.0/helm-chart-apim4elastic-v3.1.0.tgz
+helm upgrade -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v3.1.0/helm-chart-apim4lgtm-v3.1.0.tgz
 Release "axway-elk-setup" has been upgraded. Happy Helming!
 NAME: axway-elk-setup
 LAST DEPLOYED: Tue May  4 15:06:30 2021
@@ -355,17 +350,17 @@ TEST SUITE: None
 #### 4. Reference the CA
 
 To use the custom CA, it must be included appropriately in all containers. To do this, modify your `myvalues.yaml` as shown here in the Logstash example. 
-If you do not control all keys and certificates yourself, you must continue to reference the secret: `axway-elk-apim4elastic-certificates`, otherwise it 
+If you do not control all keys and certificates yourself, you must continue to reference the secret: `axway-elk-apim4lgtm-certificates`, otherwise it 
 will not be included by the new declaration and some keys from the default certificates are missing.
 
 ```yaml
 logstash:
   secretMounts: 
     - name: certificates
-      secretName: axway-elk-apim4elastic-certificates
+      secretName: axway-elk-apim4lgtm-certificates
       path: /usr/share/logstash/config/certificates
     - name: myCustomCA
-      secretName: apim4elastic-elastic-ca
+      secretName: apim4lgtm-elastic-ca
       path: /usr/share/logstash/customConfig/certificates
       # The subPath is not really needed, when mounting into a different folder
       subPath: myElasticsearchCa.crt
@@ -381,7 +376,7 @@ This tells every component to read the CA for Elasticsearch from this location.
 #### 5. Install or Upgrade the APIM4Elastic solution
 
 ```
-helm upgrade -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v3.1.0/helm-chart-apim4elastic-v3.1.0.tgz
+helm upgrade -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v3.1.0/helm-chart-apim4lgtm-v3.1.0.tgz
 ```
 
 ### Example Custom-API-Builder Configuration
@@ -396,7 +391,7 @@ Create a ConfigMap that contains your custom configuration file:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: apibuilder4elastic-authz-config
+  name: apibuilder4loki-authz-config
 data:
   myAuthzConfig.js: |
     const path = require('path');
@@ -446,7 +441,7 @@ TEST SUITE: None
 Now mount this ConfigMap into the API-Builder container and reference it in the configuration using the `values.yaml`:
 
 ```yaml
-apibuilder4elastic:
+apibuilder4loki:
   extraVolumes:
   - name: my-authz-config
     mountPath: /app/config
@@ -455,19 +450,19 @@ apibuilder4elastic:
   extraVolumeMounts:
     - name: my-authz-config
       configMap:
-        name: apibuilder4elastic-authz-config
+        name: apibuilder4loki-authz-config
 ```
 
 Finally, tell API-Builder4Elastic to use your custom configuration:
 
 ```yaml
-apibuilder4elastic:
+apibuilder4loki:
   authzConfig: "./config/myAuthzConfig.js"
 ```
 
 #### 5. Install or Upgrade the APIM4Elastic solution
 ```
-helm upgrade -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v3.1.0/helm-chart-apim4elastic-v3.1.0.tgz
+helm upgrade -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v3.1.0/helm-chart-apim4lgtm-v3.1.0.tgz
 ```
 
 ## API-Management running in Kubernetes
@@ -542,7 +537,7 @@ Watch this video to see a demonstration how to update the Elastic-Stack on Kuber
 
 Example how to upgrade an existing release:  
 ```
-helm upgrade -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v4.2.0/helm-chart-apim4elastic-v4.2.0.tgz
+helm upgrade -n apim-elk -f myvalues.yaml axway-elk https://github.com/Axway-API-Management-Plus/apigateway-openlogging-elk/releases/download/v4.2.0/helm-chart-apim4lgtm-v4.2.0.tgz
 ```
 
 ## Required resources
@@ -575,8 +570,8 @@ For Elasticsearch the maximum number of file descriptors must be at least 65536.
 ### Why Helm Release-Name axway-elk?
 
 The release name must currently: `axway-elk`, because many resources, like Services, ConfigMaps or Secrets 
-are created with it and referenced in the standard `values.yaml`. An example is the Elasticsearch-Service: `axway-elk-apim4elastic-elasticsearch`, 
-which is for instance used for the standard `elasticsearchHosts: "https://axway-elk-apim4elastic-elasticsearch:9200"`. This restriction may 
+are created with it and referenced in the standard `values.yaml`. An example is the Elasticsearch-Service: `axway-elk-apim4lgtm-elasticsearch`, 
+which is for instance used for the standard `elasticsearchHosts: "https://axway-elk-apim4lgtm-elasticsearch:9200"`. This restriction may 
 be changed in a later release to get more flexibility.  
 
 ### Can I use Auto-Scaling?
@@ -605,7 +600,7 @@ allowVolumeExpansion: true
         storage: 100Gi
 ```
 4. Now delete the StatefulSet without deleting the pods.  
-   `kubectl -n apim delete sts axway-elk-apim4elastic-elasticsearch --cascade=orphan`
+   `kubectl -n apim delete sts axway-elk-apim4lgtm-elasticsearch --cascade=orphan`
 5. Perform a helm upgrade to reinstall the modified StatefulSet
 6. Redeploy the PODs of the stateful set  
-   `kubectl -n apim rollout restart sts axway-elk-apim4elastic-elasticsearch`
+   `kubectl -n apim rollout restart sts axway-elk-apim4lgtm-elasticsearch`

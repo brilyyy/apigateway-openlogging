@@ -1,5 +1,5 @@
 # A sample myvalues.yaml file
-apibuilder4elastic: 
+apibuilder4loki: 
   anmUrl: "https://my-admin-node-manager:8090"
   secrets: 
     apimgrUsername: "apiadmin"

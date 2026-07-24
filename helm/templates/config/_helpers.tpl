@@ -34,10 +34,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 Generate required certificates
 */}}
 {{- define "lgtm-apim.gen-certs" -}}
-{{- $altNames := list "localhost" ( printf "%s-apibuilder4elastic" (include "apim4elastic.fullname" .) ) -}}
+{{- $altNames := list "localhost" ( printf "%s-apibuilder4loki" (include "apim4lgtm.fullname" .) ) -}}
 {{- $ca := genCA "lgtm-apim-ca" 365 -}}
-{{- $cert := genSignedCert ( include "apim4elastic.name" . ) nil $altNames 365 $ca -}}
+{{- $cert := genSignedCert ( include "apim4lgtm.name" . ) nil $altNames 365 $ca -}}
 ca.crt: {{ $ca.Cert | b64enc }}
-apibuilder4elastic.crt: {{ $cert.Cert | b64enc }}
-apibuilder4elastic.key: {{ $cert.Key | b64enc }}
+apibuilder4loki.crt: {{ $cert.Cert | b64enc }}
+apibuilder4loki.key: {{ $cert.Key | b64enc }}
 {{- end -}}

@@ -1,10 +1,10 @@
 Thank you for installing {{ .Chart.Name }}.
 
 
-{{- if .Values.apibuilder4elastic.ingress.enabled }}
+{{- if .Values.apibuilder4loki.ingress.enabled }}
 -------------------------------------------
 Ingress addresses. Please make sure you have an ingress controller installed.
-{{- range $host := .Values.apibuilder4elastic.ingress.hosts }}
+{{- range $host := .Values.apibuilder4loki.ingress.hosts }}
   {{- range .paths }}
   APIBuilder4LGTM URL: https://{{ $host.host }}{{ .path }}
   {{- end }}

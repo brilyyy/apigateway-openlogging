@@ -1,10 +1,10 @@
 version: '3.7'
 services:
   # API-Builder project exposing the API-Gateway Manager REST-API
-  apibuilder4elastic:
-    image: cwiechmann/apibuilder4elastic:v4.5.0
+  apibuilder4loki:
+    image: cwiechmann/apibuilder4loki:v4.5.0
     restart: on-failure:10
-    container_name: apibuilder4elastic
+    container_name: apibuilder4loki
     environment:
       - LOKI_URL=${LOKI_URL:-http://loki:3100}
       - LOKI_USERNAME=${LOKI_USERNAME}
@@ -31,7 +31,7 @@ services:
       - LOG_LEVEL=${API_BUILDER_LOG_LEVEL}
       - EVENTLOG_CUSTOM_ATTR=${EVENTLOG_CUSTOM_ATTR}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4317}
-      - OTEL_SERVICE_NAME=apibuilder4elastic
+      - OTEL_SERVICE_NAME=apibuilder4loki
     ports:
       - 8443:8443
     networks:
